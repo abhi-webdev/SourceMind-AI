@@ -52,7 +52,7 @@ export async function loadPDF(filePath) {
 
         return documents
     } finally {
-        await pdf.destroy()
+        await loadingTask.destroy()
     }
 
 }
