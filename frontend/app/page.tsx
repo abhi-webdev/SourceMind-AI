@@ -7,6 +7,7 @@ import { AddSourceModal } from "@/components/sourcemind/AddSourceModal";
 import { ChatRoom } from "@/components/sourcemind/ChatRoom";
 import {
   askQuestion,
+  askQuestionStream,
   deleteSourceById,
   fetchSources,
 } from "@/lib/api";
@@ -64,40 +65,65 @@ export default function HomePage() {
       content: question,
     };
 
+    const assistantId = crypto.randomUUID();
+    const placeholderMsg: ChatMessage = {
+      id: assistantId,
+      role: "assistant",
+      content: "",
+      sources: [],
+    };
+
     setChatBySource((prev) => ({
       ...prev,
-      [sid]: [...(prev[sid] || []), userMsg],
+      [sid]: [...(prev[sid] || []), userMsg, placeholderMsg],
     }));
     setAsking(true);
 
     try {
-      const res = await askQuestion({
-        question,
-        sourceIds: [sid],
-      });
-
-      const assistantMsg: ChatMessage = {
-        id: crypto.randomUUID(),
-        role: "assistant",
-        content: res.answer,
-        sources: res.sources,
-      };
-
-      setChatBySource((prev) => ({
-        ...prev,
-        [sid]: [...(prev[sid] || []), assistantMsg],
-      }));
+      await askQuestionStream(
+        { question, sourceIds: [sid] },
+        {
+          onToken: (token) => {
+            setChatBySource((prev) => ({
+              ...prev,
+              [sid]: (prev[sid] || []).map((m) =>
+                m.id === assistantId ? { ...m, content: m.content + token } : m
+              ),
+            }));
+          },
+          onDone: ({ sources }) => {
+            setChatBySource((prev) => ({
+              ...prev,
+              [sid]: (prev[sid] || []).map((m) =>
+                m.id === assistantId ? { ...m, sources } : m
+              ),
+            }));
+          },
+          onError: (errMsg) => {
+            setChatBySource((prev) => ({
+              ...prev,
+              [sid]: (prev[sid] || []).map((m) =>
+                m.id === assistantId
+                  ? { ...m, content: `Error: ${errMsg}` }
+                  : m
+              ),
+            }));
+          },
+        }
+      );
     } catch (err) {
-      const errorMsg: ChatMessage = {
-        id: crypto.randomUUID(),
-        role: "assistant",
-        content: `Error: ${
-          err instanceof Error ? err.message : "Something went wrong"
-        }`,
-      };
       setChatBySource((prev) => ({
         ...prev,
-        [sid]: [...(prev[sid] || []), errorMsg],
+        [sid]: (prev[sid] || []).map((m) =>
+          m.id === assistantId
+            ? {
+                ...m,
+                content: `Error: ${
+                  err instanceof Error ? err.message : "Something went wrong"
+                }`,
+              }
+            : m
+        ),
       }));
     } finally {
       setAsking(false);
@@ -116,7 +142,7 @@ export default function HomePage() {
         onDeleteSource={handleDeleteSource}
       />
 
-      <main className="flex-1 overflow-y-auto">
+      <main className="flex flex-1 flex-col overflow-hidden">
         {activeSource ? (
           <ChatRoom
             source={activeSource}
@@ -126,7 +152,9 @@ export default function HomePage() {
             onBack={() => setActiveSource(null)}
           />
         ) : (
-          <SourceTypeGrid onSelectType={openAddModal} />
+          <div className="flex-1 overflow-y-auto">
+            <SourceTypeGrid onSelectType={openAddModal} />
+          </div>
         )}
       </main>
 

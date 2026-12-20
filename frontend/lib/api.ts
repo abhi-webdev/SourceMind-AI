@@ -73,3 +73,59 @@ export async function askQuestion(payload: {
     sources: data.sources || [],
   };
 }
+
+export async function askQuestionStream(
+  payload: { question: string; sourceIds?: string[] },
+  handlers: {
+    onToken: (token: string) => void;
+    onDone: (data: { sources: CitationSource[]; rewrittenQuery?: string }) => void;
+    onError?: (error: string) => void;
+  }
+) {
+  const res = await fetch(`${API_URL}/chat/stream`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+
+  if (!res.ok || !res.body) {
+    throw new Error("Failed to start streaming response");
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+
+    buffer += decoder.decode(value, { stream: true });
+    const events = buffer.split("\n\n");
+    buffer = events.pop() || "";
+
+    for (const rawEvent of events) {
+      let eventType = "message";
+      let dataLine = "";
+
+      for (const line of rawEvent.split("\n")) {
+        if (line.startsWith("event:")) {
+          eventType = line.slice(6).trim();
+        } else if (line.startsWith("data:")) {
+          dataLine = line.slice(5).trim();
+        }
+      }
+
+      if (!dataLine) continue;
+      const parsed = JSON.parse(dataLine);
+
+      if (eventType === "token") {
+        handlers.onToken(parsed.token);
+      } else if (eventType === "done") {
+        handlers.onDone(parsed);
+      } else if (eventType === "error") {
+        handlers.onError?.(parsed.error);
+      }
+    }
+  }
+}

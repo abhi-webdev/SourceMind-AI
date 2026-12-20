@@ -51,31 +51,26 @@ export function ChatMessageItem({ message }: ChatMessageItemProps) {
           </div>
         </div>
 
-        {/* Source Citation Cards */}
+        {/* Compact Source Citation Chips */}
         {message.sources && message.sources.length > 0 && (
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
             {message.sources.map((src) => {
               const url = buildCitationUrl(src);
               const meta = src.startTimestamp
-                ? `Timestamp: ${src.startTimestamp}`
+                ? src.startTimestamp
                 : src.pageNumber
-                  ? `Page ${src.pageNumber}`
-                  : `Chunk ${src.chunkIndex ?? 0}`;
+                ? `p.${src.pageNumber}` : `#${src.chunkIndex ?? 0}`;
 
-              const CardContent = (
-                <div className="flex h-full flex-col justify-between rounded-xl border border-zinc-200 bg-zinc-50 p-2.5 text-left transition-colors hover:border-zinc-400 hover:bg-white">
-                  <div className="flex items-start justify-between gap-1.5">
-                    <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-zinc-900 text-[10px] font-semibold text-white">
-                      {src.reference}
-                    </span>
-                    {url && (
-                      <ExternalLink className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
-                    )}
-                  </div>
-                  <p className="mt-1.5 line-clamp-1 text-xs font-medium text-zinc-800">
-                    {src.title}
-                  </p>
-                  <p className="mt-0.5 text-[11px] text-zinc-500">{meta}</p>
+              const chip = (
+                <div className="inline-flex max-w-[240px] items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-2.5 py-1 text-[11px] text-zinc-700 shadow-xs transition-colors hover:border-zinc-400 hover:bg-zinc-50">
+                  <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-zinc-900 text-[9px] font-semibold text-white">
+                    {src.reference}
+                  </span>
+                  <span className="truncate font-medium">{src.title}</span>
+                  <span className="shrink-0 text-zinc-400">{meta}</span>
+                  {url && (
+                    <ExternalLink className="h-3 w-3 shrink-0 text-zinc-400" />
+                  )}
                 </div>
               );
 
@@ -85,12 +80,16 @@ export function ChatMessageItem({ message }: ChatMessageItemProps) {
                   href={url}
                   target="_blank"
                   rel="noreferrer"
+                  title={`${src.title} (${meta})`}
                 >
-                  {CardContent}
+                  {chip}
                 </a>
               ) : (
-                <div key={`${src.sourceId}-${src.reference}`}>
-                  {CardContent}
+                <div
+                  key={`${src.sourceId}-${src.reference}`}
+                  title={`${src.title} (${meta})`}
+                >
+                  {chip}
                 </div>
               );
             })}
