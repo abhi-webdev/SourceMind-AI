@@ -2,6 +2,7 @@
 
 import { Bot, User, ExternalLink } from "lucide-react";
 import { ChatMessage, CitationSource } from "@/lib/types";
+import ReactMarkdown from "react-markdown";
 
 interface ChatMessageItemProps {
   message: ChatMessage;
@@ -42,7 +43,9 @@ export function ChatMessageItem({ message }: ChatMessageItemProps) {
       <div className="min-w-0 max-w-[82%] space-y-2.5">
         {/* AI Output Box */}
         <div className="rounded-2xl rounded-tl-sm border border-zinc-200 bg-white px-4 py-3.5 text-sm leading-relaxed text-zinc-800 shadow-sm">
-          <p className="whitespace-pre-wrap">{message.content}</p>
+          <div className="space-y-2 [&>p]:leading-relaxed [&_code]:rounded [&_code]:bg-zinc-100 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:text-[13px] [&_code]:font-medium [&_code]:text-zinc-900 [&_strong]:font-semibold [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5">
+            <ReactMarkdown>{message.content}</ReactMarkdown>
+          </div>
         </div>
 
         {/* Source Citation Cards */}

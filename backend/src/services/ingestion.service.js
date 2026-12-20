@@ -13,7 +13,7 @@ export async function ingestSource({sourceType, content, title}) {
             documents = loadText(content, title)
             break;
         case "pdf":
-            documents = await loadPDF(content)
+            documents = await loadPDF(content, title)
             break
         case "webpage":
             documents = await loadWebpage(content)

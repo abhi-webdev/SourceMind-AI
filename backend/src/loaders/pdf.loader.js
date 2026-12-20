@@ -2,7 +2,7 @@ import {readFile} from "node:fs/promises"
 import path from "node:path"
 import {getDocument} from "pdfjs-dist/legacy/build/pdf.mjs"
 
-export async function loadPDF(filePath) {
+export async function loadPDF(filePath, customTitle = null) {
     // 1. Read the PDF file
     const fileBuffer = await readFile(filePath)
     const data = new Uint8Array(fileBuffer)
@@ -15,7 +15,7 @@ export async function loadPDF(filePath) {
     const pdf = await loadingTask.promise
     const documents = []
 
-    const title = path.basename(filePath)
+    const title = customTitle || path.basename(filePath)
 
     try {
         // 3. Extract contnet page by page 
