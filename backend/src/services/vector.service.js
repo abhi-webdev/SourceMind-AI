@@ -47,7 +47,7 @@ export async function searchVectors(queryVector, limit=5, filter=null) {
     return results.points
 }
 
-export async function listSource() {
+export async function listSources() {
     const sourceMap = new Map()
     let offset = null
 

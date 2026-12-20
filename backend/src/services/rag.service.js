@@ -2,17 +2,23 @@ import { retrieveDocuments } from "./retrieval.service.js";
 import { generateResponse } from "./llm.service.js";
 import { buildRagPrompt } from "../prompts/rag.prompt.js";
 
-export async function askRag(userQuery) {
+export async function askRag(userQuery, options={}) {
     if (!userQuery.trim()) {
          throw new Error("Question cannot be empty");
     }
 
     // 1. Reterive relavant document 
-    const documents = await retrieveDocuments(userQuery, 5)
+    const documents = await retrieveDocuments(userQuery, 
+        {
+        limit: options.limit ?? 5,
+        sourceIds: options.sourceIds ?? [],
+        sourceType: options.sourceType ?? null
+        }
+    )
 
     if(documents.length === 0) {
         return {
-            answer: "No relevant documents found.",
+            answer: "No relevant documents found for the selected source.",
             sources: []
         }
     }
