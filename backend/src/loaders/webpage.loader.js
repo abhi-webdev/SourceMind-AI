@@ -4,7 +4,7 @@ export async function loadWebpage(url) {
     // 1. Validate URL 
     const parsedUrl = new URL(url)
 
-    if(!['http', 'https'].includes(parsedUrl.protocol)){
+    if(!['http:', 'https:'].includes(parsedUrl.protocol)){
         throw new Error("Invalid URL protocol");
     }
 
@@ -23,7 +23,7 @@ export async function loadWebpage(url) {
         );
     }
 
-    const contentType = response.headers.get("text/html")
+    const contentType = response.headers.get("content-type")
 
     if (!contentType?.includes("text/html")) {
         throw new Error("URL does not contain an HTML webpage");
@@ -47,7 +47,7 @@ export async function loadWebpage(url) {
     let content = $("main").first()
 
     if (!content.length) {
-        content = $("artical").first()
+        content = $("article").first()
     }
     if (!content.length) {
         content = $("body")
@@ -67,7 +67,7 @@ export async function loadWebpage(url) {
     return [{
         text: text,
 
-        metaData: {
+        metadata: {
             title: title,
             sourceType: "webpage",
             sourceUrl: response.url || url,

@@ -1,79 +1,127 @@
-import readline from "node:readline/promises"
-import { initilizeCollection } from "./services/vector.service.js"
-import { indexDocument } from "./services/indexing.service.js"
-import {askRag} from "./services/rag.service.js"
+import readline from 'node:readline/promises';
+
+import { initializeCollection } from './services/vector.service.js';
+
+import { ingestSource } from './services/ingestion.service.js';
+
+import { askRag } from './services/rag.service.js';
 
 const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout
-})
+  input: process.stdin,
 
-async function  main() {
-    await initilizeCollection()
-     console.log("\n===== SourceMind AI =====");
-     while(true) {
-        console.log("\n1. Add text source");
-        console.log("2. Ask question");
-        console.log("3. Exit");
+  output: process.stdout,
+});
 
-        const choice = await rl.question("\nSelect an option: ")
+async function main() {
+  await initializeCollection();
 
-        try {
-            if (choice === '1') {
-                const title = await rl.question(
-                    "Enter document title: "
-                );
+  console.log('\n===== SourceMind AI =====');
 
-                const text = await rl.question(
-                    "Enter document content: "
-                );
+  while (true) {
+    console.log('\n1. Add text source');
+    console.log('2. Add PDF document');
+    console.log('3. Add webpage URL');
+    console.log('4. Ask question');
+    console.log('5. Exit');
 
-                const result = await indexDocument({
-                    title: title,
-                    text: text,
-                    sourceType: "text"
-                })
+    const choice = await rl.question('\nSelect an option: ');
 
-                console.log("\nDocument indexed:", result);
+    try {
+      switch (choice) {
+        case '1': {
+          const title = await rl.question('Enter document title: ');
 
+          const text = await rl.question('Enter document content: ');
 
-            } else if(choice === '2') {
-                const question = await rl.question(
-                    "Ask your question: "
-                );
+          const result = await ingestSource({
+            sourceType: 'text',
 
-                const result = await askRag(question)
+            content: text,
 
-                 console.log("\nAI:", result.answer);
+            title: title,
+          });
 
-                console.log("\nRetrieved Sources:");
+          console.log('\nIndexing Result:', result);
 
-                result.sources.forEach(source => {
-
-                    console.log(
-                        `[Source ${source.reference}]`,
-                        source.title,
-                        "| Score:",
-                        source.score.toFixed(4)
-                    );
-
-                });
-
-            } else if (choice === '3') {
-                break;
-            }
-        } catch (error) {
-            console.log("Error", error.messages);
-            
+          break;
         }
-     }
+
+        case '2': {
+          const filePath = await rl.question('Enter PDF file path: ');
+
+          const result = await ingestSource({
+            sourceType: 'pdf',
+
+            content: filePath.trim(),
+          });
+
+          console.log('\nIndexing Result:', result);
+
+          break;
+        }
+
+        case '3': {
+          const url = await rl.question('Enter webpage URL: ');
+
+          const result = await ingestSource({
+            sourceType: 'webpage',
+
+            content: url.trim(),
+          });
+
+          console.log('\nIndexing Result:', result);
+
+          break;
+        }
+
+        case '4': {
+          const question = await rl.question('Ask your question: ');
+
+          const result = await askRag(question);
+
+          console.log('\nAI:', result.answer);
+
+          console.log('\nCited Sources:');
+
+          for (const source of result.sources) {
+            console.log(`\n[Source ${source.reference}]`);
+
+            console.log('Title:', source.title);
+
+            console.log('Type:', source.sourceType);
+
+            if (source.pageNumber) {
+              console.log('Page:', source.pageNumber);
+            }
+
+            if (source.sourceUrl) {
+              console.log('URL:', source.sourceUrl);
+            }
+
+            console.log('Score:', source.score.toFixed(4));
+          }
+
+          break;
+        }
+
+        case '5':
+          console.log('Exiting SourceMind AI...');
+
+          return;
+
+        default:
+          console.log('Invalid option.');
+      }
+    } catch (error) {
+      console.error('Error:', error?.message || error);
+    }
+  }
 }
 
-
 try {
-    await main()
+  await main();
 } catch (error) {
-    console.error("Application Error:", error.message);
+  console.error('Application Error:', error?.message || error);
 } finally {
-    rl.close()
+  rl.close();
 }

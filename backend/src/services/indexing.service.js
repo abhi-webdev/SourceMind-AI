@@ -19,6 +19,10 @@ export async function indexDocuments(documents, sourceId=randomUUID()){
             continue
         }
 
+        if (!document.metadata?.title || !document.metadata?.sourceType) {
+        throw new Error("Document metadata is missing 'title' or 'sourceType'");
+    }
+
         const chunks = chunkText(document.text);
 
         for(const chunk of chunks) {
@@ -39,7 +43,7 @@ export async function indexDocuments(documents, sourceId=randomUUID()){
 
     // 3. Extract chunk text
 
-    const texts = allChunks.mao(chunk => chunk.text)
+    const texts = allChunks.map(chunk => chunk.text)
 
     //4. Generate Batch Embedding
     const embeddings = await generateBatchEmbedding(texts)

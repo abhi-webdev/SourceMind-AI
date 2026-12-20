@@ -23,18 +23,22 @@ export async function askRag(userQuery) {
     //  3. Generate Answer
     const answer = await generateResponse(prompt)
 
-    // 4. return answer and Reterive source
+    // 4. Extract Cited reference Number
+    const references = new Set(Array.from(answer.matchAll(/\[Source\s+(\d+)\]/gi), match => Number(match[1])))
+
+    // 5. Prepare cited source
+    const sources = documents.map((document, index) => ({
+        ...document,
+        reference : index + 1
+    })).filter(source => references.has(source.reference))
+
+
+    // 6. Return final response
+
     return {
         answer: answer,
-        sources: documents.map((document, index) => ({
-            reference: index + 1,
-            sourceId: document.sourceId,
-            title: document.title,
-            sourceType: document.sourceType,
-            sourceUrl: document.sourceUrl,
-            chunkIndex: document.chunkIndex,
-            score: document.score,
-            text: document.text
-        }))
-    }  
+        sources: sources
+    };
+
+
 }

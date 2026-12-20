@@ -5,7 +5,7 @@ const DIMENSSION = Number(process.env.EMBEDDING_DIMENSIONS)
 
 //  create a vector collections
 
-export async function initilizeCollection() {
+export async function initializeCollection() {
     const result = await qdrant.collectionExists(COLLECTION)
 
     if (!result.exists) {

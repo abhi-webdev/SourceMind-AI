@@ -12,13 +12,8 @@ export async function retrieveDocuments(userQuery, limit=5) {
 
     // formate receive document 
     return result.map(result => ({
+        ...result.payload,
         id: result.id,
-        score: result.score,
-        sourceId: result.payload.sourceId,
-        title: result.payload.title,
-        sourceType: result.payload.sourceType,
-        sourceUrl: result.payload.sourceUrl,
-        chunkIndex: result.payload.chunkIndex,
-        text: result.payload.text
+        score: result.score
     }))
 }

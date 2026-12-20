@@ -33,7 +33,7 @@ export async function loadPDF(filePath) {
 
             documents.push({
                 text: text,
-                metaData : {
+                metadata : {
                     title: title,
                     sourceType: "pdf",
                     sourceUrl: null,
