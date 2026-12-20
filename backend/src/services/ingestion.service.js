@@ -2,6 +2,8 @@ import { loadText } from "../loaders/text.loader.js";
 import { loadPDF } from "../loaders/pdf.loader.js";
 import {loadWebpage} from "../loaders/webpage.loader.js"
 import { indexDocuments } from "./indexing.service.js";
+import { loadWebsite } from "../loaders/website.loader.js";
+import { loadYouTube } from "../loaders/youtube.loader.js";
 
 export async function ingestSource({sourceType, content, title}) {
     let documents;
@@ -16,6 +18,12 @@ export async function ingestSource({sourceType, content, title}) {
         case "webpage":
             documents = await loadWebpage(content)
             break
+        case "website":
+            documents = await loadWebsite(content, 10);
+            break;
+        case "youtube":
+            documents = await loadYouTube(content);
+            break;
         default:
             throw new Error(`Unsupported source type: ${sourceType}`);
             

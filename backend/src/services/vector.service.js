@@ -31,14 +31,58 @@ export async function storeVectors(points) {
 
 //  search vector
 
-export async function searchVectors(queryVector, limit=5) {
-    const result = await qdrant.query(COLLECTION, {
+export async function searchVectors(queryVector, limit=5, filter=null) {
+    const queryOptions = {
         query: queryVector,
         limit: limit,
         with_payload: true
-    })
+    }
 
-    return result.points
+    if(filter) {
+        queryOptions.filter = filter
+    }
+
+    const results = await qdrant.query(COLLECTION, queryOptions) 
+
+    return results.points
+}
+
+export async function listSource() {
+    const sourceMap = new Map()
+    let offset = null
+
+    do {
+        const response = await qdrant.scroll(COLLECTION, {
+            limit: 100,
+            offset: offset,
+            with_payload: true,
+            with_vector: false
+        })
+
+        for(const point of response.points){
+            const payload = point.payload || {}
+            const sourceId = payload.sourceId;
+
+            if (!sourceId) continue;
+
+            if (!sourceMap.has(sourceId)) {
+                sourceMap.set(sourceId, {
+                    sourceId,
+                    title: payload.title || "Untitled",
+                    sourceType: payload.sourceType || "unknown",
+                    sourceUrl: payload.sourceUrl || null,
+                    createdAt: payload.createdAt || null,
+                    chunkCount: 0
+                });
+            }
+
+            sourceMap.get(sourceId),chunkCount += 1;
+        }
+
+        offset = response.next_page_offset
+    } while (offset !== null && offset !== undefined);
+
+    return Array.from(sourceMap.values());
 }
 
 // Delete all chunks belonging to the source

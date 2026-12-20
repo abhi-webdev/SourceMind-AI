@@ -1,6 +1,23 @@
+function formatTime(seconds) {
+  if (typeof seconds !== 'number' || Number.isNaN(seconds)) {
+    return null;
+  }
+  const hrs = Math.floor(seconds / 3600);
+  const mins = Math.floor((seconds % 3600) / 60);
+  const secs = Math.floor(seconds % 60);
+
+  return [hrs, mins, secs]
+    .map(unit => String(unit).padStart(2, '0'))
+    .join(':');
+}
+
+
 export function buildRagPrompt(question, documents) {
   const context = documents
     .map((document, index) => {
+      const start = formatTime(document.startTime);
+      const end = formatTime(document.endTime);
+      const timestamp = document.timestamp || (start && end ? `${start} - ${end}` : start || null);
       return JSON.stringify({
         reference: index + 1,
         title: document.title,

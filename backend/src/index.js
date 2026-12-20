@@ -1,10 +1,20 @@
 import readline from 'node:readline/promises';
-
 import { initializeCollection } from './services/vector.service.js';
-
 import { ingestSource } from './services/ingestion.service.js';
-
 import { askRag } from './services/rag.service.js';
+
+function formatTime(seconds) {
+  if (typeof seconds !== 'number' || Number.isNaN(seconds)) {
+    return null;
+  }
+  const hrs = Math.floor(seconds / 3600);
+  const mins = Math.floor((seconds % 3600) / 60);
+  const secs = Math.floor(seconds % 60);
+
+  return [hrs, mins, secs]
+    .map(unit => String(unit).padStart(2, '0'))
+    .join(':');
+}
 
 const rl = readline.createInterface({
   input: process.stdin,
@@ -21,8 +31,10 @@ async function main() {
     console.log('\n1. Add text source');
     console.log('2. Add PDF document');
     console.log('3. Add webpage URL');
-    console.log('4. Ask question');
-    console.log('5. Exit');
+    console.log('4. Add complete website');
+    console.log('5. Add YouTube video');
+    console.log('6. Ask question');
+    console.log('7. Exit');
 
     const choice = await rl.question('\nSelect an option: ');
 
@@ -75,36 +87,59 @@ async function main() {
         }
 
         case '4': {
+          const url = await rl.question('Enter website URL: ');
+          const result = await ingestSource({
+            sourceType: 'website',
+            content: url.trim(),
+          });
+
+          console.log('\nWebsite Indexing Result:', result);
+          break;
+        }
+
+        case '5': {
+          const url = await rl.question('Enter YouTube video URL: ');
+
+          const result = await ingestSource({
+            sourceType: 'youtube',
+            content: url.trim(),
+          });
+
+          console.log('\nYouTube Indexing Result:', result);
+
+          break;
+        }
+
+        case '6': {
           const question = await rl.question('Ask your question: ');
-
           const result = await askRag(question);
-
           console.log('\nAI:', result.answer);
-
           console.log('\nCited Sources:');
-
           for (const source of result.sources) {
             console.log(`\n[Source ${source.reference}]`);
-
             console.log('Title:', source.title);
-
             console.log('Type:', source.sourceType);
-
             if (source.pageNumber) {
               console.log('Page:', source.pageNumber);
             }
-
+            if (source.timeStamp) {
+              console.log('Timestamp:', source.timestamp);
+            } else if(source.startTime != null && source.endTime != null){
+              console.log(
+                'Timestamp:',
+                `${formatTime(source.startTime)} - ${formatTime(source.endTime)}`
+              );
+            }
             if (source.sourceUrl) {
               console.log('URL:', source.sourceUrl);
             }
-
             console.log('Score:', source.score.toFixed(4));
           }
 
           break;
         }
 
-        case '5':
+        case '7':
           console.log('Exiting SourceMind AI...');
 
           return;
