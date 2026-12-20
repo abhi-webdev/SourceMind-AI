@@ -76,7 +76,7 @@ export async function listSources() {
                 });
             }
 
-            sourceMap.get(sourceId),chunkCount += 1;
+            sourceMap.get(sourceId).chunkCount += 1;
         }
 
         offset = response.next_page_offset

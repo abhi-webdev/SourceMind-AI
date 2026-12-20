@@ -17,7 +17,7 @@ app.get("/api/health", (req, res) => {
     res.json({ status: "ok", service: "SourceMind AI Backend" });
 });
 
-app.use("/api/source", sourceRoutes)
+app.use("/api/sources", sourceRoutes)
 app.use("/api/chat", chatRoutes)
 
 async function startServer() {
