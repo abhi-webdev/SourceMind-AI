@@ -54,6 +54,9 @@ export function AddSourceModal({
     setErrorMsg("");
 
     try {
+
+      let result = null
+
       if (activeType === "pdf") {
         if (!pdfFile) throw new Error("Please select a PDF file.");
         await uploadPdf(pdfFile);
@@ -74,6 +77,11 @@ export function AddSourceModal({
           content: urlInput.trim(),
         });
         setUrlInput("");
+      }
+
+      if (result?.duplicate) {
+        setErrorMsg(result.message || "This source is already indexed.");
+        return;
       }
 
       await onSuccess();

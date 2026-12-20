@@ -102,3 +102,29 @@ export async function deleteSource(sourceId) {
         }
     })
 }
+
+
+// Check if a source with the same contentHash already exists
+export async function findSourceByHash(contentHash) {
+    const response = await qdrant.scroll(COLLECTION, {
+        filter: {
+            must: [
+                {
+                    key: "contentHash",
+                    match: {
+                        value: contentHash
+                    }
+                }
+            ]
+        },
+        limit: 1,
+        with_payload: true,
+        with_vector: false
+    });
+
+    if (response.points && response.points.length > 0) {
+        return response.points[0].payload;
+    }
+
+    return null;
+}

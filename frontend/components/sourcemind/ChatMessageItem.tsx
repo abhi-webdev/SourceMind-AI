@@ -1,8 +1,9 @@
-"use client";
+'use client';
 
-import { Bot, User, ExternalLink } from "lucide-react";
-import { ChatMessage, CitationSource } from "@/lib/types";
-import ReactMarkdown from "react-markdown";
+import { Bot, User, ExternalLink } from 'lucide-react';
+import { ChatMessage, CitationSource } from '@/lib/types';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 
 interface ChatMessageItemProps {
   message: ChatMessage;
@@ -10,16 +11,16 @@ interface ChatMessageItemProps {
 
 function buildCitationUrl(source: CitationSource): string | null {
   if (!source.sourceUrl) return null;
-  if (source.sourceType === "youtube" && source.startTime != null) {
+  if (source.sourceType === 'youtube' && source.startTime != null) {
     const seconds = Math.floor(source.startTime);
-    const sep = source.sourceUrl.includes("?") ? "&" : "?";
+    const sep = source.sourceUrl.includes('?') ? '&' : '?';
     return `${source.sourceUrl}${sep}t=${seconds}s`;
   }
   return source.sourceUrl;
 }
 
 export function ChatMessageItem({ message }: ChatMessageItemProps) {
-  const isUser = message.role === "user";
+  const isUser = message.role === 'user';
 
   if (isUser) {
     return (
@@ -44,7 +45,9 @@ export function ChatMessageItem({ message }: ChatMessageItemProps) {
         {/* AI Output Box */}
         <div className="rounded-2xl rounded-tl-sm border border-zinc-200 bg-white px-4 py-3.5 text-sm leading-relaxed text-zinc-800 shadow-sm">
           <div className="space-y-2 [&>p]:leading-relaxed [&_code]:rounded [&_code]:bg-zinc-100 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:text-[13px] [&_code]:font-medium [&_code]:text-zinc-900 [&_strong]:font-semibold [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5">
-            <ReactMarkdown>{message.content}</ReactMarkdown>
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>
+              {message.content}
+            </ReactMarkdown>
           </div>
         </div>
 
@@ -56,8 +59,8 @@ export function ChatMessageItem({ message }: ChatMessageItemProps) {
               const meta = src.startTimestamp
                 ? `Timestamp: ${src.startTimestamp}`
                 : src.pageNumber
-                ? `Page ${src.pageNumber}`
-                : `Chunk ${src.chunkIndex ?? 0}`;
+                  ? `Page ${src.pageNumber}`
+                  : `Chunk ${src.chunkIndex ?? 0}`;
 
               const CardContent = (
                 <div className="flex h-full flex-col justify-between rounded-xl border border-zinc-200 bg-zinc-50 p-2.5 text-left transition-colors hover:border-zinc-400 hover:bg-white">

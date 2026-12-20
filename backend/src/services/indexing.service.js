@@ -1,7 +1,7 @@
-import {randomUUID} from "node:crypto"
+import {createHash, randomUUID} from "node:crypto"
 import {chunkText} from "../utils/chunkText.js"
 import {generateBatchEmbedding} from "./embedding.service.js"
-import {storeVectors} from "./vector.service.js"
+import {storeVectors, findSourceByHash} from "./vector.service.js"
 
 export async function indexDocuments(documents, sourceId=randomUUID()){
     //  1. Validate document 
@@ -9,6 +9,34 @@ export async function indexDocuments(documents, sourceId=randomUUID()){
     if(!Array.isArray(documents) || !documents.length) {
         throw new Error("No documents to index")
     }
+
+    // Duplicate check (SHA-256) before chunking/embedding
+    const combinedText = documents
+        .map(doc => (doc.text || "").trim())
+        .join("\n")
+        .replace(/\s+/g, " ")
+        .trim();
+
+    if (!combinedText) {
+        throw new Error("No valid text found in documents");
+    }
+    const contentHash = createHash("sha256").update(combinedText).digest("hex")
+
+    const existingSource = await findSourceByHash(contentHash)
+
+    if (existingSource) {
+        return {
+            sourceId: existingSource.sourceId,
+            title: existingSource.title,
+            sourceType: existingSource.sourceType,
+            totalDocuments: documents.length,
+            totalChunks: 0,
+            duplicate: true,
+            status: "duplicate",
+            message: `"${existingSource.title}" is already indexed.`
+        };
+    }
+
 
     const allChunks = []
 
@@ -70,6 +98,7 @@ export async function indexDocuments(documents, sourceId=randomUUID()){
         payload: {
             ...chunk.metadata,
             text: chunk.text,
+            contentHash: contentHash,
             createdAt : new Date().toISOString()
         }
     }))
