@@ -3,44 +3,85 @@ import {chunkText} from "../utils/chunkText.js"
 import {generateBatchEmbedding} from "./embedding.service.js"
 import {storeVectors} from "./vector.service.js"
 
-export async function indexDocument({text, title, sourceType= "text", sourceUrl = null}) {
-    if(typeof text != "string" || !text.trim()){
-        throw new Error("Document content is empty");
+export async function indexDocuments(documents, sourceId=randomUUID()){
+    //  1. Validate document 
+
+    if(!Array.isArray(documents) || !documents.length) {
+        throw new Error("No documents to index")
     }
 
-    const sourceId = randomUUID()
+    const allChunks = []
 
-    // 1. split document into chunks
-    const chunks = chunkText(text)
-    
-    // 2. Generate Embedding 
-    const embeddings = await generateBatchEmbedding(chunks)
+    // 2. chunk every document
 
-    // 3. prepare Qdrant points
+    for(const document of documents) {
+        if(!document.text?.trim()) {
+            continue
+        }
 
-    const points = chunks.map((chunk, index) => ({
-        id : randomUUID(),
+        const chunks = chunkText(document.text);
+
+        for(const chunk of chunks) {
+            allChunks.push({
+                text:chunk,
+                metadata : {
+                    ...document.metadata,
+                    sourceId: sourceId,
+                    chunkIndex : allChunks.length
+                }
+            })
+        }
+    }
+
+    if (!allChunks.length) {
+        throw new Error("No valid chunks generated")
+    }
+
+    // 3. Extract chunk text
+
+    const texts = allChunks.mao(chunk => chunk.text)
+
+    //4. Generate Batch Embedding
+    const embeddings = await generateBatchEmbedding(texts)
+
+    //  5. Validate Embeddings
+    if (embeddings.length !== allChunks.length) {
+        throw new Error("Embedding count mismatch");
+    }
+
+    const dimension = Number(process.env.EMBEDDING_DIMENSIONS) 
+
+    for(const vector of embeddings){
+        if(!Array.isArray(vector) || vector.length !== dimension || !vector.every(Number.isFinite)) {
+            throw new Error("Invalid embedding vector");
+        }
+    }
+
+    // 6. Prepare Qadrant points
+
+    const points = allChunks.map((chunk, index) => ({
+        id: randomUUID(),
         vector: embeddings[index],
 
         payload: {
-            sourceId: sourceId,
-            title: title,
-            sourceType: sourceType,
-            sourceUrl: sourceUrl,
-            chunkIndex: index,
-            text: chunk,
-            createdAt: new Date().toISOString()
+            ...chunk.metadata,
+            text: chunk.text,
+            createdAt : new Date().toISOString()
         }
     }))
 
-    // 4. Store Vector 
+    // 7. store Vector
 
     await storeVectors(points)
 
+    // 8. return indexing result
+
     return {
         sourceId: sourceId,
-        title : title,
-        totalChunks: chunks.length,
+        title: documents[0].metadata.title,
+        sourceType: documents[0].metadata.sourceType,
+        totalDocuments: documents.length,
+        totalChunks: allChunks.length,
         status: "indexed"
     }
 }
