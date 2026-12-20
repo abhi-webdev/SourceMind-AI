@@ -1,7 +1,7 @@
 import {randomUUID} from "node:crypto"
 import {chunkText} from "../utils/chunkText.js"
 import {generateBatchEmbedding} from "./embedding.service.js"
-import {storeVector} from "./vector.service.js"
+import {storeVectors} from "./vector.service.js"
 
 export async function indexDocument({text, title, sourceType= "text", sourceUrl = null}) {
     if(typeof text != "string" || !text.trim()){
@@ -14,7 +14,7 @@ export async function indexDocument({text, title, sourceType= "text", sourceUrl 
     const chunks = chunkText(text)
     
     // 2. Generate Embedding 
-    const embeddings = generateBatchEmbedding(chunks)
+    const embeddings = await generateBatchEmbedding(chunks)
 
     // 3. prepare Qdrant points
 
@@ -35,7 +35,7 @@ export async function indexDocument({text, title, sourceType= "text", sourceUrl 
 
     // 4. Store Vector 
 
-    await storeVector(points)
+    await storeVectors(points)
 
     return {
         sourceId: sourceId,

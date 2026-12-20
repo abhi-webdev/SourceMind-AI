@@ -1,4 +1,4 @@
-export function chunks(
+export function chunkText(
     text, 
     chunkSize = 200,
     overlap = 40
