@@ -1,4 +1,4 @@
-import { CitationSource, SourceItem, SourceType } from "./types";
+import { ChatMessage, CitationSource, SourceItem, SourceType } from "./types";
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
@@ -127,5 +127,24 @@ export async function askQuestionStream(
         handlers.onError?.(parsed.error);
       }
     }
+  }
+}
+
+export async function fetchChatHistory(sourceId: string): Promise<ChatMessage[]> {
+  const res = await fetch(`${API_URL}/chat/history/${encodeURIComponent(sourceId)}`);
+  const data = await res.json();
+  if (!res.ok || !data.success) {
+    throw new Error(data.error || "Failed to load chat history");
+  }
+  return data.messages;
+}
+
+export async function clearChatHistory(sourceId: string): Promise<void> {
+  const res = await fetch(`${API_URL}/chat/history/${encodeURIComponent(sourceId)}`, {
+    method: "DELETE",
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) {
+    throw new Error(data.error || "Failed to clear chat history");
   }
 }

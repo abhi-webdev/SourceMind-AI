@@ -10,6 +10,7 @@ import {
   askQuestionStream,
   deleteSourceById,
   fetchSources,
+  fetchChatHistory,
 } from "@/lib/api";
 import { ChatMessage, SourceItem, SourceType } from "@/lib/types";
 
@@ -41,6 +42,28 @@ export default function HomePage() {
   useEffect(() => {
     loadSources();
   }, []);
+
+  useEffect(() => {
+    loadSources();
+  }, []);
+
+  useEffect(() => {
+    if (!activeSource) return;
+    const sid = activeSource.sourceId;
+
+    // Skip if already loaded in memory
+    if (chatBySource[sid]) return;
+
+    fetchChatHistory(sid)
+      .then((messages) => {
+        setChatBySource((prev) => ({
+          ...prev,
+          [sid]: messages,
+        }));
+      })
+      .catch((err) => console.error('Failed to load history:', err));
+  }, [activeSource]);
+
 
   function openAddModal(type: SourceType = "pdf") {
     setModalType(type);
