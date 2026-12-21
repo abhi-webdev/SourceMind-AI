@@ -1,21 +1,35 @@
 import qdrant from "../../config/qdrant.js"
 
-const COLLECTION = process.env.QDRANT_COLLECTION
+const COLLECTION = (process.env.QDRANT_COLLECTION || "sourcemind").trim();
 const DIMENSSION = Number(process.env.EMBEDDING_DIMENSIONS)
 
-//  create a vector collections
-
+// Create vector collection + required payload indexes for Qdrant Cloud
 export async function initializeCollection() {
-    const result = await qdrant.collectionExists(COLLECTION)
+    const result = await qdrant.collectionExists(COLLECTION);
 
     if (!result.exists) {
         await qdrant.createCollection(COLLECTION, {
             vectors: {
                 size: DIMENSSION,
-                distance: "Cosine"
-            }
-        })
-        console.log("Qdrant collection created.");
+                distance: "Cosine",
+            },
+        });
+        console.log(`Qdrant collection "${COLLECTION}" created.`);
+    }
+
+    // Ensure keyword indexes exist for filtered queries/deletes on Qdrant Cloud
+    for (const field of ["contentHash", "sourceId"]) {
+        try {
+            await qdrant.createPayloadIndex(COLLECTION, {
+                field_name: field,
+                field_schema: "keyword",
+                wait: true,
+            });
+            console.log(`Payload index ensured for "${field}".`);
+        } catch (err) {
+            // Safe to ignore if the index already exists
+            console.warn(`Index "${field}" note:`, err?.message || err);
+        }
     }
 }
 
