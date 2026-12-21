@@ -21,6 +21,11 @@ interface AddSourceModalProps {
   onSuccess: () => Promise<void>;
 }
 
+interface IngestResult {
+  duplicate?: boolean;
+  message?: string;
+}
+
 const SOURCE_TABS: { type: SourceType; label: string }[] = [
   { type: "pdf", label: "PDF" },
   { type: "youtube", label: "YT Link" },
@@ -54,16 +59,15 @@ export function AddSourceModal({
     setErrorMsg("");
 
     try {
-
-      let result = null
+      let result: IngestResult | null = null;
 
       if (activeType === "pdf") {
         if (!pdfFile) throw new Error("Please select a PDF file.");
-        await uploadPdf(pdfFile);
+        result = await uploadPdf(pdfFile);
         setPdfFile(null);
       } else if (activeType === "text") {
         if (!textContent.trim()) throw new Error("Please enter text content.");
-        await ingestSource({
+        result = await ingestSource({
           sourceType: "text",
           title: title.trim() || "Untitled Note",
           content: textContent,
@@ -72,7 +76,7 @@ export function AddSourceModal({
         setTextContent("");
       } else {
         if (!urlInput.trim()) throw new Error("Please enter a valid URL.");
-        await ingestSource({
+        result = await ingestSource({
           sourceType: activeType,
           content: urlInput.trim(),
         });
