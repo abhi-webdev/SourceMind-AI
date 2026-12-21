@@ -71,6 +71,7 @@ router.post("/upload-pdf", uploads.single("file"), async(req, res) => {
         res.status(201).json({ success: true, data: result });
     } catch (error) {
 
+        console.error("PDF upload error:", error?.response?.data || error);
         res.status(500).json({ success: false, error: error.message });
         
     } finally {
