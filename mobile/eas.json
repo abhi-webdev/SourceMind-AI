@@ -9,7 +9,7 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://<your-render-service>.onrender.com/api"
+        "EXPO_PUBLIC_API_URL": "https://sourcemind-ai-x5nz.onrender.com/api"
       }
     },
     "production": {}
