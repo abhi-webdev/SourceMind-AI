@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Menu, Layers, Plus } from "lucide-react";
 import { SourceSidebar } from "@/components/sourcemind/SourceSidebar";
 import { SourceTypeGrid } from "@/components/sourcemind/SourceTypeGrid";
 import { AddSourceModal } from "@/components/sourcemind/AddSourceModal";
 import { ChatRoom } from "@/components/sourcemind/ChatRoom";
 import {
-  askQuestion,
   askQuestionStream,
   deleteSourceById,
   fetchSources,
@@ -18,6 +18,9 @@ export default function HomePage() {
   const [sources, setSources] = useState<SourceItem[]>([]);
   const [loadingSources, setLoadingSources] = useState(true);
   const [activeSource, setActiveSource] = useState<SourceItem | null>(null);
+
+  // Mobile sidebar drawer state
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Separate chat history per sourceId
   const [chatBySource, setChatBySource] = useState<
@@ -44,10 +47,6 @@ export default function HomePage() {
   }, []);
 
   useEffect(() => {
-    loadSources();
-  }, []);
-
-  useEffect(() => {
     if (!activeSource) return;
     const sid = activeSource.sourceId;
 
@@ -61,13 +60,23 @@ export default function HomePage() {
           [sid]: messages,
         }));
       })
-      .catch((err) => console.error('Failed to load history:', err));
-  }, [activeSource]);
-
+      .catch((err) => console.error("Failed to load history:", err));
+  }, [activeSource, chatBySource]);
 
   function openAddModal(type: SourceType = "pdf") {
     setModalType(type);
     setModalOpen(true);
+    setMobileMenuOpen(false);
+  }
+
+  function handleSelectSource(source: SourceItem) {
+    setActiveSource(source);
+    setMobileMenuOpen(false);
+  }
+
+  function handleGoHome() {
+    setActiveSource(null);
+    setMobileMenuOpen(false);
   }
 
   async function handleDeleteSource(sourceId: string) {
@@ -154,18 +163,53 @@ export default function HomePage() {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-zinc-50 text-zinc-900">
+    <div className="flex h-[100dvh] w-full overflow-hidden bg-zinc-50 text-zinc-900">
       <SourceSidebar
         sources={sources}
         activeSourceId={activeSource?.sourceId ?? null}
         loading={loadingSources}
-        onSelectSource={setActiveSource}
-        onGoHome={() => setActiveSource(null)}
+        mobileOpen={mobileMenuOpen}
+        onCloseMobile={() => setMobileMenuOpen(false)}
+        onSelectSource={handleSelectSource}
+        onGoHome={handleGoHome}
         onOpenAddModal={openAddModal}
         onDeleteSource={handleDeleteSource}
       />
 
-      <main className="flex flex-1 flex-col overflow-hidden">
+      <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        {/* Compact Mobile Top Bar (only shown on Home when no chat is open) */}
+        {!activeSource && (
+          <header className="flex shrink-0 items-center justify-between border-b border-zinc-200 bg-white px-4 py-3 md:hidden">
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-200 text-zinc-700 hover:bg-zinc-50"
+                aria-label="Open sources menu"
+              >
+                <Menu className="h-5 w-5" />
+              </button>
+              <div className="flex items-center gap-2">
+                <div className="flex h-7 w-7 items-center justify-center rounded-md bg-zinc-900 text-white">
+                  <Layers className="h-3.5 w-3.5" />
+                </div>
+                <span className="text-sm font-semibold text-zinc-900">
+                  SourceMind AI
+                </span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => openAddModal("pdf")}
+              className="flex h-9 w-9 items-center justify-center rounded-lg bg-zinc-900 text-white hover:bg-zinc-800"
+              aria-label="Add source"
+            >
+              <Plus className="h-4 w-4" />
+            </button>
+          </header>
+        )}
+
         {activeSource ? (
           <ChatRoom
             source={activeSource}
@@ -173,9 +217,10 @@ export default function HomePage() {
             asking={asking}
             onSendMessage={handleSendMessage}
             onBack={() => setActiveSource(null)}
+            onOpenMenu={() => setMobileMenuOpen(true)}
           />
         ) : (
-          <div className="flex-1 overflow-y-auto">
+          <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
             <SourceTypeGrid onSelectType={openAddModal} />
           </div>
         )}

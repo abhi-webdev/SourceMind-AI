@@ -91,7 +91,9 @@ export function AddSourceModal({
       await onSuccess();
       onOpenChange(false);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Failed to index source");
+      setErrorMsg(
+        err instanceof Error ? err.message : "Failed to index source"
+      );
     } finally {
       setSubmitting(false);
     }
@@ -99,13 +101,13 @@ export function AddSourceModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="w-[calc(100%-2rem)] max-w-lg rounded-2xl p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle>Upload / Add Source</DialogTitle>
         </DialogHeader>
 
-        {/* Crisp custom tab switcher */}
-        <div className="grid grid-cols-5 gap-1 rounded-xl bg-zinc-100 p-1">
+        {/* Horizontally scrollable tab switcher on narrow phones, equal grid on sm+ */}
+        <div className="flex gap-1 overflow-x-auto rounded-xl bg-zinc-100 p-1 sm:grid sm:grid-cols-5">
           {SOURCE_TABS.map((tab) => (
             <button
               key={tab.type}
@@ -114,7 +116,7 @@ export function AddSourceModal({
                 setActiveType(tab.type);
                 setErrorMsg("");
               }}
-              className={`rounded-lg py-1.5 text-xs font-medium transition-all ${
+              className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-all sm:px-2 ${
                 activeType === tab.type
                   ? "bg-white text-zinc-900 shadow-sm"
                   : "text-zinc-600 hover:text-zinc-900"
@@ -145,12 +147,14 @@ export function AddSourceModal({
                 placeholder="Document title"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
+                className="text-base sm:text-sm"
               />
               <Textarea
-                rows={6}
+                rows={5}
                 placeholder="Paste your text or notes here..."
                 value={textContent}
                 onChange={(e) => setTextContent(e.target.value)}
+                className="text-base sm:text-sm"
               />
             </div>
           )}
@@ -174,12 +178,13 @@ export function AddSourceModal({
                 }
                 value={urlInput}
                 onChange={(e) => setUrlInput(e.target.value)}
+                className="text-base sm:text-sm"
               />
             </div>
           )}
 
           {errorMsg && (
-            <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600">
+            <p className="break-words rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600">
               {errorMsg}
             </p>
           )}
